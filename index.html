@@ -26,3 +26,113 @@ h1, h2 { text-align:center; margin:10px 0; }
   width:100%;
   height:160px;
   object-fit:cover;
+  border-radius:6px;
+}
+label { margin-right:10px; font-weight:bold; }
+select { padding:5px; border-radius:5px; }
+@media (max-width:600px){
+  .players, .topscorer { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+}
+</style>
+</head>
+
+<body>
+
+<h1>আছার বনিয়া ফুটবল দল</h1>
+
+<!-- গ্রাম অনুযায়ী ফিল্টার -->
+<div style="text-align:center; margin-bottom:20px;">
+  <label for="villageFilter">গ্রাম অনুযায়ী দেখুন:</label>
+  <select id="villageFilter">
+    <option value="All">সব প্লেয়ার</option>
+  </select>
+</div>
+
+<!-- প্লেয়ার তালিকা -->
+<div class="players" id="players"></div>
+
+<h2>সর্বোচ্চ গোল করা প্লেয়াররা</h2>
+<div class="topscorer" id="topscorer"></div>
+
+<script>
+// আপনার Google Sheet ID এখানে বসান
+const sheetId = "1Gl7RtSpdIH7feoeeDs-zwzpzffuSA9K9KtlW13sl-cY";
+
+// যদি Sheet নাম Sheet1 না হয়, তাহলে এখানে পরিবর্তন করুন
+const sheetName = "Sheet1";
+
+// OpenSheet URL
+const url = `https://opensheet.elk.sh/${sheetId}/${sheetName}`;
+
+let allPlayers = [];
+
+fetch(url)
+.then(res => res.json())
+.then(data => {
+  allPlayers = data;
+
+  // গ্রাম অনুযায়ী ফিল্টার পূরণ
+  const villages = [...new Set(data.map(p => p.Village))];
+  const select = document.getElementById('villageFilter');
+  villages.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = v;
+    select.appendChild(opt);
+  });
+
+  displayPlayers('All');
+  displayTopScorer();
+})
+.catch(err => {
+  console.error("Error fetching sheet:", err);
+  document.getElementById('players').innerHTML = "<p style='text-align:center;color:red;'>ডাটা লোড হয়নি। Sheet পাবলিক করা আছে কিনা চেক করুন।</p>";
+});
+
+// প্লেয়ার দেখানো
+function displayPlayers(village) {
+  const container = document.getElementById('players');
+  container.innerHTML = '';
+
+  const filtered = village === 'All' ? allPlayers : allPlayers.filter(p => p.Village === village);
+
+  filtered.forEach(p => {
+    container.innerHTML += `
+      <div class="card">
+        <img src="${p.Photo}">
+        <h3>${p.PlayerName}</h3>
+        <p>গ্রাম: ${p.Village}</p>
+        <p>পজিশন: ${p.Position}</p>
+        <p>ম্যাচ: ${p.Matches} | গোল: ${p.Goals} | অ্যাসিস্ট: ${p.Assists}</p>
+      </div>
+    `;
+  });
+}
+
+// Top Scorer দেখানো (Top 5)
+function displayTopScorer() {
+  const container = document.getElementById('topscorer');
+  container.innerHTML = '';
+
+  const top = [...allPlayers].sort((a,b) => b.Goals - a.Goals).slice(0,5);
+
+  top.forEach(p => {
+    container.innerHTML += `
+      <div class="card">
+        <img src="${p.Photo}">
+        <h3>${p.PlayerName}</h3>
+        <p>গ্রাম: ${p.Village}</p>
+        <p>গোল: ${p.Goals}</p>
+      </div>
+    `;
+  });
+}
+
+// ফিল্টার ইভেন্ট
+document.getElementById('villageFilter').addEventListener('change', (e) => {
+  displayPlayers(e.target.value);
+});
+</script>
+
+</body>
+</html>
